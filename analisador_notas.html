@@ -23,7 +23,7 @@
     <div class="max-w-7xl mx-auto px-4 py-8">
         <header class="mb-8 text-center">
             <h1 class="text-3xl font-bold text-white mb-2">Analisador SINACOR (Offline)</h1>
-            <p class="text-gray-400">Resumo Original + Apuração Automática de Day-Trade com Totalizador.</p>
+            <p class="text-gray-400">Resumo Geral, Apuração de Day-Trade e Saldo Remanescente para Carrego.</p>
         </header>
 
         <!-- Área de Upload -->
@@ -41,29 +41,33 @@
             
             <div id="loading" class="hidden mt-6 text-center">
                 <i class="fas fa-circle-notch fa-spin text-3xl text-blue-500"></i>
-                <p class="mt-2 text-gray-300 font-medium">Lendo dados...</p>
+                <p class="mt-2 text-gray-300 font-medium">Lendo dados e calculando rateio de taxas e IRRF...</p>
             </div>
         </div>
 
         <!-- Resultados -->
         <div id="resultsContainer" class="hidden space-y-8">
             <!-- Cards Financeiros -->
-            <div class="grid grid-cols-1 md:grid-cols-4 gap-4">
-                <div class="bg-gray-800 p-6 rounded-xl shadow-lg border border-gray-700 border-l-4 border-l-blue-500">
+            <div class="grid grid-cols-1 md:grid-cols-5 gap-4">
+                <div class="bg-gray-800 p-5 rounded-xl shadow-lg border border-gray-700 border-l-4 border-l-blue-500">
                     <p class="text-sm text-gray-400 font-medium">Volume Total</p>
-                    <p class="text-2xl font-bold text-white" id="resVolumeTotal">R$ 0,00</p>
+                    <p class="text-xl font-bold text-white" id="resVolumeTotal">R$ 0,00</p>
                 </div>
-                <div class="bg-gray-800 p-6 rounded-xl shadow-lg border border-gray-700 border-l-4 border-l-green-500">
+                <div class="bg-gray-800 p-5 rounded-xl shadow-lg border border-gray-700 border-l-4 border-l-green-500">
                     <p class="text-sm text-gray-400 font-medium">Total Compras</p>
-                    <p class="text-2xl font-bold text-white" id="resTotalCompras">R$ 0,00</p>
+                    <p class="text-xl font-bold text-white" id="resTotalCompras">R$ 0,00</p>
                 </div>
-                <div class="bg-gray-800 p-6 rounded-xl shadow-lg border border-gray-700 border-l-4 border-l-purple-500">
+                <div class="bg-gray-800 p-5 rounded-xl shadow-lg border border-gray-700 border-l-4 border-l-purple-500">
                     <p class="text-sm text-gray-400 font-medium">Total Vendas</p>
-                    <p class="text-2xl font-bold text-white" id="resTotalVendas">R$ 0,00</p>
+                    <p class="text-xl font-bold text-white" id="resTotalVendas">R$ 0,00</p>
                 </div>
-                <div class="bg-gray-800 p-6 rounded-xl shadow-lg border border-gray-700 border-l-4 border-l-red-500">
+                <div class="bg-gray-800 p-5 rounded-xl shadow-lg border border-gray-700 border-l-4 border-l-red-500">
                     <p class="text-sm text-gray-400 font-medium">Taxas B3 Totais</p>
-                    <p class="text-2xl font-bold text-white" id="resTotalTaxas">R$ 0,00</p>
+                    <p class="text-xl font-bold text-white" id="resTotalTaxas">R$ 0,00</p>
+                </div>
+                <div class="bg-gray-800 p-5 rounded-xl shadow-lg border border-gray-700 border-l-4 border-l-amber-500">
+                    <p class="text-sm text-gray-400 font-medium">IRRF (Dedo-Duro)</p>
+                    <p class="text-xl font-bold text-amber-400" id="resTotalIRRF">R$ 0,00</p>
                 </div>
             </div>
 
@@ -103,7 +107,7 @@
                 <div class="p-5 border-b border-gray-700 bg-gray-900/50 flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
                     <div>
                         <h2 class="text-xl font-bold text-white">Apuração de Day-Trade</h2>
-                        <p class="text-sm text-gray-400">Operações casadas (Compra e Venda do mesmo ativo no mesmo dia).</p>
+                        <p class="text-sm text-gray-400">Operações casadas com rateio de IRRF Day-Trade (1% sobre o lucro).</p>
                     </div>
                 </div>
                 
@@ -120,6 +124,7 @@
                                 <th class="p-4 font-semibold border-b border-gray-700 text-center">Mod</th>
                                 <th class="p-4 font-semibold border-b border-gray-700 text-right">Bruto</th>
                                 <th class="p-4 font-semibold border-b border-gray-700 text-right text-red-400">Custos DT</th>
+                                <th class="p-4 font-semibold border-b border-gray-700 text-right text-amber-400">IRRF DT</th>
                                 <th class="p-4 font-semibold border-b border-gray-700 text-right text-blue-300">Líquido</th>
                                 <th class="p-4 font-semibold border-b border-gray-700 text-center">
                                     <button onclick="copyAllLines()" class="bg-blue-600 hover:bg-blue-500 text-white py-1 px-3 rounded shadow transition flex items-center gap-2 mx-auto">
@@ -129,6 +134,38 @@
                             </tr>
                         </thead>
                         <tbody id="detailedTableBody" class="divide-y divide-gray-700 text-sm"></tbody>
+                    </table>
+                </div>
+            </div>
+
+            <!-- TABELA 3: SALDO REMANESCENTE (CARREGO / SWING TRADE) -->
+            <div class="bg-gray-800 rounded-xl shadow-lg border border-gray-700 overflow-hidden">
+                <div class="p-5 border-b border-gray-700 bg-gray-900/50 flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
+                    <div>
+                        <h2 class="text-xl font-bold text-white">Saldo Remanescente (Carrego)</h2>
+                        <p class="text-sm text-gray-400">Operações não casadas no Day-Trade que ficam para custódia ou baixa de posição anterior.</p>
+                    </div>
+                </div>
+                
+                <div class="overflow-x-auto">
+                    <table class="w-full text-left border-collapse whitespace-nowrap">
+                        <thead>
+                            <tr class="bg-gray-900 text-gray-400 text-xs uppercase tracking-wider">
+                                <th class="p-4 font-semibold border-b border-gray-700">Ativo</th>
+                                <th class="p-4 font-semibold border-b border-gray-700 text-right">Qtd</th>
+                                <th class="p-4 font-semibold border-b border-gray-700 text-right">PM</th>
+                                <th class="p-4 font-semibold border-b border-gray-700 text-right text-red-400">Taxas</th>
+                                <th class="p-4 font-semibold border-b border-gray-700">Data</th>
+                                <th class="p-4 font-semibold border-b border-gray-700 text-center">Operação</th>
+                                <th class="p-4 font-semibold border-b border-gray-700 text-center">Tipo</th>
+                                <th class="p-4 font-semibold border-b border-gray-700 text-center">
+                                    <button onclick="copyAllCarryLines()" class="bg-blue-600 hover:bg-blue-500 text-white py-1 px-3 rounded shadow transition flex items-center gap-2 mx-auto">
+                                        <i class="fas fa-copy"></i> Copiar Tudo
+                                    </button>
+                                </th>
+                            </tr>
+                        </thead>
+                        <tbody id="carryTableBody" class="divide-y divide-gray-700 text-sm"></tbody>
                     </table>
                 </div>
             </div>
@@ -155,20 +192,38 @@
         const resultsContainer = document.getElementById('resultsContainer');
         const summaryTableBody = document.getElementById('summaryTableBody');
         const detailedTableBody = document.getElementById('detailedTableBody');
+        const carryTableBody = document.getElementById('carryTableBody');
         const searchInput = document.getElementById('searchInput');
         const noResults = document.getElementById('noResults');
 
-        let allTsvData = "";
+        let dtTsvLines = [];
+        let carryTsvLines = [];
+
+        function parseNumber(str) {
+            if (!str) return NaN;
+            str = str.trim();
+            if (str.includes(',') && str.includes('.')) {
+                return parseFloat(str.replace(/\./g, '').replace(',', '.'));
+            }
+            if (str.includes(',')) {
+                return parseFloat(str.replace(',', '.'));
+            }
+            if (/^\d+\.\d{1,2}$/.test(str)) {
+                return parseFloat(str);
+            }
+            return parseFloat(str.replace(/\./g, ''));
+        }
 
         searchInput.addEventListener('input', function(e) {
             const term = e.target.value.toLowerCase();
             const sumRows = summaryTableBody.getElementsByTagName('tr');
             const detRows = detailedTableBody.getElementsByTagName('tr');
+            const carryRows = carryTableBody.getElementsByTagName('tr');
             let hasVisible = false;
 
             const filterRows = (rows) => {
                 for(let row of rows) {
-                    if (row.classList.contains('total-row')) continue; // Ignora linha de total na pesquisa
+                    if (row.classList.contains('total-row') || row.cells.length <= 1) continue;
                     const ativoName = row.cells[0].textContent.toLowerCase();
                     if(ativoName.includes(term)) {
                         row.style.display = '';
@@ -181,12 +236,12 @@
 
             filterRows(sumRows);
             filterRows(detRows);
+            filterRows(carryRows);
             
-            // Reexibe a linha de total se houver resultados na tabela 2
             const totalRow = detailedTableBody.querySelector('.total-row');
             if (totalRow) totalRow.style.display = hasVisible ? '' : 'none';
             
-            if(!hasVisible && (sumRows.length > 0 || detRows.length > 0)) {
+            if(!hasVisible && (sumRows.length > 0 || detRows.length > 0 || carryRows.length > 0)) {
                 noResults.classList.remove('hidden');
             } else {
                 noResults.classList.add('hidden');
@@ -210,7 +265,8 @@
             resultsContainer.classList.add('hidden');
             searchInput.value = ''; 
             noResults.classList.add('hidden');
-            allTsvData = "";
+            dtTsvLines = [];
+            carryTsvLines = [];
             
             let fullText = '';
             
@@ -258,9 +314,12 @@
             
             const volumePorData = {};
             const taxasPorData = {};
+            const irrfDTPorData = {};
             
             let globalVolume = 0;
             let globalTaxas = 0;
+            let globalIrrfDT = 0;
+            let globalIrrfNormal = 0;
 
             lines.forEach(line => {
                 if (line.match(/Data pregão/i)) pendingDateSearch = true;
@@ -272,13 +331,36 @@
                     }
                 }
 
+                // Taxas da B3 e Depositária
                 let taxMatch = line.match(/(Taxa de liquida[cç][aã]o|Emolumentos|Taxa de Tranfer[eê]ncia)[^\d]+([\d.,]+)/i);
                 if (taxMatch) {
-                    const parsedTaxa = parseFloat(taxMatch[2].replace(/\./g, '').replace(',', '.'));
-                    globalTaxas += parsedTaxa;
-                    taxasPorData[currentDate] = (taxasPorData[currentDate] || 0) + parsedTaxa;
+                    const parsedTaxa = parseNumber(taxMatch[2]);
+                    if (!isNaN(parsedTaxa)) {
+                        globalTaxas += parsedTaxa;
+                        taxasPorData[currentDate] = (taxasPorData[currentDate] || 0) + parsedTaxa;
+                    }
                 }
 
+                // IRRF Day-Trade (Dedo-Duro 1%)
+                let irrfDTMatch = line.match(/IRRF\s+Day-Trade:.*?Proje[cç][aã]o\s+R?\$?\s*([\d.,]+)/i);
+                if (irrfDTMatch) {
+                    const val = parseNumber(irrfDTMatch[1]);
+                    if (!isNaN(val)) {
+                        globalIrrfDT += val;
+                        irrfDTPorData[currentDate] = (irrfDTPorData[currentDate] || 0) + val;
+                    }
+                }
+
+                // IRRF Operações Normais (Dedo-Duro 0,005% - somado apenas no card geral)
+                let irrfNormMatch = line.match(/I\.?R\.?R\.?F\.?\s*s\/\s*opera[cç][oõ]es.*?base\s*[\d.,]+\s+([\d.,]+)/i);
+                if (irrfNormMatch) {
+                    const val = parseNumber(irrfNormMatch[1]);
+                    if (!isNaN(val)) {
+                        globalIrrfNormal += val;
+                    }
+                }
+
+                // Linhas de Negociação
                 if (line.includes('Bovespa') || line.includes('1-BOVESPA')) {
                     const parts = line.trim().split(/\s+/);
                     const dc = parts[parts.length - 1];
@@ -290,7 +372,7 @@
                     
                     if (!volumeStr || !precoStr || !qtdStr) return;
                     
-                    const volume = parseFloat(volumeStr.replace(/\./g, '').replace(',', '.'));
+                    const volume = parseNumber(volumeStr);
                     const qtd = parseInt(qtdStr.replace(/\./g, ''));
                     if (isNaN(volume) || isNaN(qtd)) return;
 
@@ -319,6 +401,7 @@
                 }
             });
 
+            // Agrupamento Tabela 1, Tabela 2 e Tabela 3
             const sumData = {};
             let totalCompras = 0, totalVendas = 0;
             const dayTradeMap = {};
@@ -343,29 +426,33 @@
                 }
             });
 
+            // Processa Tabela 1 (Original)
             const summaryArray = Object.values(sumData).map(item => {
                 item.precoMedio = item.volume / item.qtd;
                 item.custo = globalVolume > 0 ? (item.volume / globalVolume) * globalTaxas : 0;
                 return item;
             }).sort((a, b) => a.ativo.localeCompare(b.ativo));
 
+            // Processa Tabela 2 (Day-Trade) e Tabela 3 (Saldo Remanescente / Carrego)
             const dtArray = [];
+            const carryArray = [];
+
             Object.values(dayTradeMap).forEach(item => {
                 const dtQtd = Math.min(item.qtdCompra, item.qtdVenda);
+                const dayVol = volumePorData[item.data] || 1;
+                const dayTax = taxasPorData[item.data] || 0;
                 
+                // Parte Day-Trade
                 if (dtQtd > 0) {
                     const pmCompra = item.volCompra / item.qtdCompra;
                     const pmVenda = item.volVenda / item.qtdVenda;
                     const volCompraDT = dtQtd * pmCompra;
                     const volVendaDT = dtQtd * pmVenda;
                     const resultadoBruto = volVendaDT - volCompraDT;
-
-                    const dayVol = volumePorData[item.data] || 1;
-                    const dayTax = taxasPorData[item.data] || 0;
                     
                     const volumeDT = volCompraDT + volVendaDT;
                     const custoDT = (volumeDT / dayVol) * dayTax;
-                    const lucroPrejuizoLiquido = resultadoBruto - custoDT;
+                    const liquidoAntesIRRF = resultadoBruto - custoDT;
 
                     dtArray.push({
                         ativo: item.ativo,
@@ -377,24 +464,76 @@
                         pmVenda: pmVenda,
                         bruto: resultadoBruto,
                         custo: custoDT,
-                        liquido: lucroPrejuizoLiquido
+                        volumeDT: volumeDT,
+                        liquidoAntesIRRF: liquidoAntesIRRF,
+                        irrf: 0,
+                        liquido: liquidoAntesIRRF
+                    });
+                }
+
+                // Parte Remanescente (Saldo para Carrego)
+                if (item.qtdCompra !== item.qtdVenda) {
+                    const isCompraRem = item.qtdCompra > item.qtdVenda;
+                    const remQtd = Math.abs(item.qtdCompra - item.qtdVenda);
+                    const pmRem = isCompraRem
+                        ? (item.volCompra / item.qtdCompra)
+                        : (item.volVenda / item.qtdVenda);
+                    const remVol = remQtd * pmRem;
+                    const remTaxas = (remVol / dayVol) * dayTax;
+
+                    carryArray.push({
+                        ativo: item.ativo,
+                        qtd: remQtd,
+                        pm: pmRem,
+                        taxas: remTaxas,
+                        data: item.data,
+                        operacao: isCompraRem ? 'C' : 'V',
+                        tipo: item.classeAtivo
                     });
                 }
             });
 
-            dtArray.sort((a, b) => {
+            // Distribui o IRRF Day-Trade por data proporcionalmente às operações com lucro
+            const datasDT = [...new Set(dtArray.map(d => d.data))];
+            datasDT.forEach(data => {
+                const irrfDia = irrfDTPorData[data] || 0;
+                if (irrfDia <= 0) return;
+
+                const opsDia = dtArray.filter(d => d.data === data);
+                const opsLucro = opsDia.filter(d => d.liquidoAntesIRRF > 0);
+                const somaLucros = opsLucro.reduce((acc, op) => acc + op.liquidoAntesIRRF, 0);
+
+                if (somaLucros > 0) {
+                    opsLucro.forEach(op => {
+                        op.irrf = (op.liquidoAntesIRRF / somaLucros) * irrfDia;
+                    });
+                } else {
+                    const somaVol = opsDia.reduce((acc, op) => acc + op.volumeDT, 0);
+                    opsDia.forEach(op => {
+                        op.irrf = somaVol > 0 ? (op.volumeDT / somaVol) * irrfDia : 0;
+                    });
+                }
+            });
+
+            const sortByDateAndAsset = (a, b) => {
                 const d1 = a.data.split('/').reverse().join('');
                 const d2 = b.data.split('/').reverse().join('');
                 if (d1 !== d2) return d1.localeCompare(d2);
                 return a.ativo.localeCompare(b.ativo);
-            });
+            };
 
-            updateDashboard(summaryArray, dtArray, globalVolume, totalCompras, totalVendas, globalTaxas);
+            dtArray.sort(sortByDateAndAsset);
+            carryArray.sort(sortByDateAndAsset);
+
+            const totalIRRFGeral = globalIrrfDT + globalIrrfNormal;
+            updateDashboard(summaryArray, dtArray, carryArray, globalVolume, totalCompras, totalVendas, globalTaxas, totalIRRFGeral);
         }
 
         function fmt(val) { return new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(val); }
 
-        window.copyLine = function(btnElement, textToCopy) {
+        window.copyLineByIndex = function(btnElement, tableType, idx) {
+            const textToCopy = tableType === 'dt' ? dtTsvLines[idx] : carryTsvLines[idx];
+            if (!textToCopy) return;
             navigator.clipboard.writeText(textToCopy).then(() => {
                 showToast("Linha copiada para planilhas!");
                 const row = btnElement.closest('tr');
@@ -404,14 +543,20 @@
         };
 
         window.copyAllLines = function() {
-            if (!allTsvData) return showToast("Nenhum dado para copiar.", false);
-            const headers = "Ativo\tData\tTipo\tQtd\tPM Compra\tPM Venda\tMod\tBruto\tCustos DT\tLiquido\n";
-            navigator.clipboard.writeText(headers + allTsvData).then(() => {
-                showToast("Todas as linhas copiadas!");
+            if (!dtTsvLines.length) return showToast("Nenhum dado de Day-Trade para copiar.");
+            navigator.clipboard.writeText(dtTsvLines.join('\n')).then(() => {
+                showToast("Todas as linhas de Day-Trade copiadas!");
             });
         };
 
-        function showToast(message, isSuccess = true) {
+        window.copyAllCarryLines = function() {
+            if (!carryTsvLines.length) return showToast("Nenhum saldo remanescente para copiar.");
+            navigator.clipboard.writeText(carryTsvLines.join('\n')).then(() => {
+                showToast("Todas as linhas de Carrego copiadas!");
+            });
+        };
+
+        function showToast(message) {
             const toast = document.getElementById('toast');
             document.getElementById('toastMsg').textContent = message;
             toast.classList.remove('translate-y-full', 'opacity-0');
@@ -422,12 +567,14 @@
             }, 3000);
         }
 
-        function updateDashboard(sumArr, dtArr, vol, comp, vend, taxas) {
+        function updateDashboard(sumArr, dtArr, carryArr, vol, comp, vend, taxas, totalIRRF) {
             document.getElementById('resVolumeTotal').textContent = fmt(vol);
             document.getElementById('resTotalCompras').textContent = fmt(comp);
             document.getElementById('resTotalVendas').textContent = fmt(vend);
             document.getElementById('resTotalTaxas').textContent = fmt(taxas);
+            document.getElementById('resTotalIRRF').textContent = fmt(totalIRRF);
 
+            // Tabela 1: Preço Médio por Ativo
             summaryTableBody.innerHTML = '';
             sumArr.forEach(row => {
                 const isCompra = row.tipo === 'Compra';
@@ -445,25 +592,28 @@
                 summaryTableBody.appendChild(tr);
             });
 
+            // Tabela 2: Day-Trade
             detailedTableBody.innerHTML = '';
-            allTsvData = "";
+            dtTsvLines = [];
             let somaTotalLiquidoDT = 0;
+            let somaTotalIrrfDT = 0;
             
             if (dtArr.length === 0) {
                 const tr = document.createElement('tr');
-                tr.innerHTML = `<td colspan="11" class="p-8 text-center text-gray-400">Nenhum Day-Trade identificado nestas notas.</td>`;
+                tr.innerHTML = `<td colspan="12" class="p-8 text-center text-gray-400">Nenhum Day-Trade identificado nestas notas.</td>`;
                 detailedTableBody.appendChild(tr);
             } else {
-                dtArr.forEach(row => {
+                dtArr.forEach((row, idx) => {
                     somaTotalLiquidoDT += row.liquido;
+                    somaTotalIrrfDT += row.irrf;
 
                     const tr = document.createElement('tr');
                     tr.className = 'hover:bg-gray-750 transition-colors';
                     const colorLiquido = row.liquido >= 0 ? 'text-green-400' : 'text-red-400';
                     const colorAtivo = row.classeAtivo === 'A' ? 'text-blue-300 border-blue-700 bg-blue-900/30' : 'text-orange-300 border-orange-700 bg-orange-900/30';
 
-                    const tsvLine = `${row.ativo}\t${row.data}\t${row.classeAtivo}\t${row.qtd}\t${formatTsv(row.pmCompra)}\t${formatTsv(row.pmVenda)}\t${row.modalidade}\t${formatTsv(row.bruto)}\t${formatTsv(row.custo)}\t${formatTsv(row.liquido)}`;
-                    allTsvData += tsvLine + "\n";
+                    const tsvLine = `${row.ativo}\t${row.data}\t${row.classeAtivo}\t${row.qtd}\t${formatTsv(row.pmCompra)}\t${formatTsv(row.pmVenda)}\t${row.modalidade}\t${formatTsv(row.bruto)}\t${formatTsv(row.custo)}\t${formatTsv(row.irrf)}\t${formatTsv(row.liquido)}`;
+                    dtTsvLines.push(tsvLine);
 
                     tr.innerHTML = `
                         <td class="p-4 border-b border-gray-700 font-medium text-white">${row.ativo}</td>
@@ -475,9 +625,10 @@
                         <td class="p-4 border-b border-gray-700 text-center"><span class="px-2 py-0.5 bg-yellow-900/50 border border-yellow-700 text-yellow-500 rounded text-xs font-bold">${row.modalidade}</span></td>
                         <td class="p-4 border-b border-gray-700 text-right text-gray-300">${fmt(row.bruto)}</td>
                         <td class="p-4 border-b border-gray-700 text-right text-red-400">${fmt(row.custo)}</td>
+                        <td class="p-4 border-b border-gray-700 text-right text-amber-400">${row.irrf > 0 ? fmt(row.irrf) : '-'}</td>
                         <td class="p-4 border-b border-gray-700 text-right font-bold ${colorLiquido}">${fmt(row.liquido)}</td>
                         <td class="p-4 border-b border-gray-700 text-center">
-                            <button onclick="copyLine(this, '${tsvLine}')" class="text-gray-400 hover:text-white hover:bg-gray-600 p-1.5 rounded transition" title="Copiar Linha">
+                            <button onclick="copyLineByIndex(this, 'dt', ${idx})" class="text-gray-400 hover:text-white hover:bg-gray-600 p-1.5 rounded transition" title="Copiar Linha">
                                 <i class="fas fa-paste"></i>
                             </button>
                         </td>
@@ -485,17 +636,57 @@
                     detailedTableBody.appendChild(tr);
                 });
 
-                // Adiciona a linha de TOTAL LÍQUIDO DAY-TRADE
                 const trTotal = document.createElement('tr');
                 trTotal.className = 'total-row bg-gray-900 font-bold border-t-2 border-gray-500';
                 const colorTotalLiquido = somaTotalLiquidoDT >= 0 ? 'text-green-400' : 'text-red-400';
                 
                 trTotal.innerHTML = `
-                    <td colspan="9" class="p-4 text-right text-white uppercase tracking-wider">Total Líquido Day-Trade:</td>
+                    <td colspan="9" class="p-4 text-right text-white uppercase tracking-wider">Totais Day-Trade:</td>
+                    <td class="p-4 text-right text-amber-400">${fmt(somaTotalIrrfDT)}</td>
                     <td class="p-4 text-right text-lg ${colorTotalLiquido}">${fmt(somaTotalLiquidoDT)}</td>
                     <td class="p-4 border-b border-gray-700"></td>
                 `;
                 detailedTableBody.appendChild(trTotal);
+            }
+
+            // Tabela 3: Saldo Remanescente (Carrego)
+            carryTableBody.innerHTML = '';
+            carryTsvLines = [];
+
+            if (carryArr.length === 0) {
+                const tr = document.createElement('tr');
+                tr.innerHTML = `<td colspan="8" class="p-8 text-center text-gray-400">Nenhum saldo remanescente (todas as operações foram zeradas em Day-Trade).</td>`;
+                carryTableBody.appendChild(tr);
+            } else {
+                carryArr.forEach((row, idx) => {
+                    const tr = document.createElement('tr');
+                    tr.className = 'hover:bg-gray-750 transition-colors';
+                    const badgeOp = row.operacao === 'C'
+                        ? 'bg-green-900 text-green-300 border border-green-700'
+                        : 'bg-purple-900 text-purple-300 border border-purple-700';
+                    const colorTipo = row.tipo === 'A'
+                        ? 'text-blue-300 border-blue-700 bg-blue-900/30'
+                        : 'text-orange-300 border-orange-700 bg-orange-900/30';
+
+                    const tsvLine = `${row.ativo}\t${row.qtd}\t${formatTsv(row.pm)}\t${formatTsv(row.taxas)}\t${row.data}\t${row.operacao}\t${row.tipo}`;
+                    carryTsvLines.push(tsvLine);
+
+                    tr.innerHTML = `
+                        <td class="p-4 border-b border-gray-700 font-medium text-white">${row.ativo}</td>
+                        <td class="p-4 border-b border-gray-700 text-right text-gray-300">${row.qtd.toLocaleString('pt-BR')}</td>
+                        <td class="p-4 border-b border-gray-700 text-right font-medium text-gray-200">${fmt(row.pm)}</td>
+                        <td class="p-4 border-b border-gray-700 text-right text-red-400 font-medium">${fmt(row.taxas)}</td>
+                        <td class="p-4 border-b border-gray-700 text-gray-400">${row.data}</td>
+                        <td class="p-4 border-b border-gray-700 text-center"><span class="px-2 py-0.5 rounded text-xs font-bold ${badgeOp}">${row.operacao}</span></td>
+                        <td class="p-4 border-b border-gray-700 text-center"><span class="px-2 py-0.5 border rounded text-xs font-bold ${colorTipo}">${row.tipo}</span></td>
+                        <td class="p-4 border-b border-gray-700 text-center">
+                            <button onclick="copyLineByIndex(this, 'carry', ${idx})" class="text-gray-400 hover:text-white hover:bg-gray-600 p-1.5 rounded transition" title="Copiar Linha">
+                                <i class="fas fa-paste"></i>
+                            </button>
+                        </td>
+                    `;
+                    carryTableBody.appendChild(tr);
+                });
             }
 
             resultsContainer.classList.remove('hidden');
